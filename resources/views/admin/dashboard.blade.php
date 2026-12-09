@@ -26,13 +26,13 @@
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-            <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Terlambat / Belum Absen</div>
+            <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Sudah Pulang / Belum Absen</div>
             <div class="mt-2 flex items-baseline gap-2">
-                <span class="text-3xl font-bold text-amber-600">{{ $stats['late_today'] }}</span>
+                <span class="text-3xl font-bold text-indigo-600">{{ $stats['checked_out_today'] }}</span>
                 <span class="text-slate-300">/</span>
                 <span class="text-2xl font-bold text-slate-500">{{ $stats['absent_today'] }}</span>
             </div>
-            <div class="mt-2 text-xs text-slate-500">Terlambat &bull; Belum absen masuk</div>
+            <div class="mt-2 text-xs text-slate-500">Sudah pulang &bull; Belum absen masuk</div>
         </div>
 
         <a href="{{ route('admin.users.index', ['status' => 'pending']) }}"
@@ -44,6 +44,95 @@
             <div class="mt-2 text-xs text-emerald-700 font-medium">Klik untuk verifikasi akun &rarr;</div>
         </a>
     </div>
+
+    {{-- // PANEL LINK AKSES HP OTOMATIS (TANPA PERLU CEK IPCONFIG MANUAL) // --}}
+    @if(!empty($accessUrls))
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+             x-data="mobileAccessCard(@js($accessUrls))"
+             x-init="renderQr()">
+            <div class="space-y-2.5 flex-1 min-w-0">
+                <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold uppercase tracking-wide">Akses HP Pegawai</span>
+                    <h2 class="text-sm font-bold text-slate-900">Link Jaringan Wi-Fi / LAN Otomatis</h2>
+                </div>
+                <p class="text-xs text-slate-500">
+                    Bagikan link di bawah atau scan QR dari HP pegawai yang terhubung ke jaringan Wi-Fi/kantor yang sama (otomatis berubah mengikuti IP laptop ini).
+                </p>
+
+                {{-- // PILIHAN LINK JIKA ADA LEBIH DARI 1 JARINGAN // --}}
+                @if(count($accessUrls) > 1)
+                    <div class="flex flex-wrap gap-1.5">
+                        <template x-for="(item, idx) in urls" :key="item.url">
+                            <button type="button" @click="selectUrl(idx)"
+                                    :class="selectedIndex === idx ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-400'"
+                                    class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer transition"
+                                    x-text="item.label">
+                            </button>
+                        </template>
+                    </div>
+                @endif
+
+                {{-- // KOTAK LINK & TOMBOL SALIN // --}}
+                <div class="flex flex-wrap items-center gap-2">
+                    <a :href="activeUrl" target="_blank"
+                       class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200 font-mono text-xs sm:text-sm font-bold text-emerald-700 break-all"
+                       x-text="activeUrl"></a>
+
+                    <button type="button" @click="copyUrl()"
+                            class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer transition shrink-0"
+                            x-text="copied ? 'Link Tersalin!' : 'Salin Link'">
+                    </button>
+                </div>
+            </div>
+
+            {{-- // QR CODE OFFLINE UNTUK SCAN LANGSUNG DARI HP // --}}
+            <div class="shrink-0 flex flex-col items-center bg-slate-50 border border-slate-200 rounded-2xl p-2.5">
+                <canvas x-ref="qrCanvas" class="rounded-lg"></canvas>
+                <span class="text-[10px] font-semibold text-slate-500 mt-1">Scan dari HP</span>
+            </div>
+        </div>
+    @endif
+
+    {{-- // PANEL ATUR RADIUS CEPAT LOKASI KANTOR AKTIF // --}}
+    @if($primaryLocation)
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-wrap items-center justify-between gap-4"
+             x-data="{ radius: {{ (int) $primaryLocation->radius_meters }} }">
+            <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                    <h2 class="text-sm font-bold text-slate-900">Lokasi Absensi Aktif: {{ $primaryLocation->name }}</h2>
+                </div>
+                <p class="text-xs text-slate-500">{{ $primaryLocation->address ?: 'Koordinat: ' . $primaryLocation->latitude . ', ' . $primaryLocation->longitude }}</p>
+            </div>
+
+            <form method="POST" action="{{ route('admin.locations.radius', $primaryLocation) }}"
+                  class="flex flex-wrap items-center gap-2 text-xs">
+                @csrf
+                @method('PATCH')
+                <span class="font-medium text-slate-600">Atur Radius:</span>
+                @foreach([5, 25, 50, 100, 150, 250] as $preset)
+                    <button type="button" @click="radius = {{ $preset }}"
+                            :class="Number(radius) === {{ $preset }} ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-400'"
+                            class="px-2.5 py-1.5 rounded-lg border font-semibold cursor-pointer transition">
+                        {{ $preset }}m
+                    </button>
+                @endforeach
+                <div class="flex items-center gap-1">
+                    <input type="number" name="radius_meters" min="5" max="5000" x-model.number="radius" required
+                           class="w-20 rounded-xl border border-slate-300 px-2.5 py-1.5 font-mono font-bold text-slate-900 outline-none focus:border-emerald-500">
+                    <span class="text-slate-500">m</span>
+                </div>
+                <button type="submit"
+                        class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer transition">
+                    Simpan Radius
+                </button>
+                <a href="{{ route('admin.locations.index') }}"
+                   class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">
+                    Buka Peta
+                </a>
+            </form>
+        </div>
+    @endif
 
     {{-- // BAGIAN PENDAFTAR BARU YANG MENUNGGU PERSETUJUAN // --}}
     @if($pendingUsers->isNotEmpty())
@@ -159,9 +248,8 @@
                                 {{ $att->check_out_at?->format('H:i:s') ?? 'Belum pulang' }}
                             </td>
                             <td class="px-5 py-3.5">
-                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold {{ $att->check_in_status === 'terlambat' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800' }}">
-                                    {{ $att->checkInStatusLabel() }}
-                                    @if($att->late_minutes > 0) ({{ $att->late_minutes }}m) @endif
+                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                                    {{ $att->check_out_at ? 'Hadir (Selesai)' : 'Hadir' }}
                                 </span>
                             </td>
                         </tr>
@@ -177,3 +265,48 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+    // === LOGIKA SALIN LINK & GENERATE QR CODE AKSES HP === //
+    function mobileAccessCard(urls) {
+        return {
+            urls: urls || [],
+            selectedIndex: 0,
+            copied: false,
+            get activeUrl() {
+                return this.urls[this.selectedIndex]?.url || window.location.origin;
+            },
+            selectUrl(idx) {
+                this.selectedIndex = idx;
+                this.copied = false;
+                this.renderQr();
+            },
+            renderQr() {
+                this.$nextTick(() => {
+                    if (!window.QRCode || !this.$refs.qrCanvas) return;
+                    window.QRCode.toCanvas(this.$refs.qrCanvas, this.activeUrl, {
+                        width: 108,
+                        margin: 1,
+                        color: { dark: '#0f172a', light: '#ffffff' }
+                    });
+                });
+            },
+            async copyUrl() {
+                try {
+                    await navigator.clipboard.writeText(this.activeUrl);
+                } catch (e) {
+                    const el = document.createElement('textarea');
+                    el.value = this.activeUrl;
+                    document.body.appendChild(el);
+                    el.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(el);
+                }
+                this.copied = true;
+                setTimeout(() => { this.copied = false; }, 2000);
+            }
+        };
+    }
+</script>
+@endpush

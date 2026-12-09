@@ -10,7 +10,7 @@
         {{-- // PANEL FILTER LAPORAN ABSENSI // --}}
         <form method="GET" action="{{ route('admin.attendances.index') }}"
               class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                 <div>
                     <label class="block font-medium text-slate-600 mb-1">Dari Tanggal</label>
                     <input type="date" name="start_date" value="{{ $filters['start_date'] }}"
@@ -38,14 +38,6 @@
                                 {{ $u->name }} ({{ $u->categoryLabel() }})
                             </option>
                         @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label class="block font-medium text-slate-600 mb-1">Status Masuk</label>
-                    <select name="status" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:border-emerald-500">
-                        <option value="all" {{ $filters['status'] === 'all' ? 'selected' : '' }}>Semua Status</option>
-                        <option value="tepat_waktu" {{ $filters['status'] === 'tepat_waktu' ? 'selected' : '' }}>Tepat Waktu</option>
-                        <option value="terlambat" {{ $filters['status'] === 'terlambat' ? 'selected' : '' }}>Terlambat</option>
                     </select>
                 </div>
             </div>
@@ -79,20 +71,20 @@
         {{-- // RINGKASAN HASIL FILTER // --}}
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div class="bg-white rounded-2xl border border-slate-200 p-4">
-                <div class="text-[11px] font-semibold text-slate-500">Total Data Absensi</div>
+                <div class="text-[11px] font-semibold text-slate-500">Total Kehadiran</div>
                 <div class="text-2xl font-bold text-slate-900 mt-1">{{ $summary['total'] }}</div>
             </div>
             <div class="bg-white rounded-2xl border border-slate-200 p-4">
-                <div class="text-[11px] font-semibold text-slate-500">Tepat Waktu</div>
-                <div class="text-2xl font-bold text-emerald-600 mt-1">{{ $summary['on_time'] }}</div>
+                <div class="text-[11px] font-semibold text-slate-500">Pos Bakum</div>
+                <div class="text-2xl font-bold text-indigo-600 mt-1">{{ $summary['pos_bakum'] }}</div>
             </div>
             <div class="bg-white rounded-2xl border border-slate-200 p-4">
-                <div class="text-[11px] font-semibold text-slate-500">Terlambat</div>
-                <div class="text-2xl font-bold text-amber-600 mt-1">{{ $summary['late'] }}</div>
+                <div class="text-[11px] font-semibold text-slate-500">Outsourcing</div>
+                <div class="text-2xl font-bold text-amber-600 mt-1">{{ $summary['outsourcing'] }}</div>
             </div>
             <div class="bg-white rounded-2xl border border-slate-200 p-4">
                 <div class="text-[11px] font-semibold text-slate-500">Sudah Absen Pulang</div>
-                <div class="text-2xl font-bold text-indigo-600 mt-1">{{ $summary['checked_out'] }}</div>
+                <div class="text-2xl font-bold text-emerald-600 mt-1">{{ $summary['checked_out'] }}</div>
             </div>
         </div>
 
@@ -168,7 +160,7 @@
                                                  class="w-9 h-9 rounded-lg object-cover border border-slate-200 cursor-pointer shrink-0">
                                         @endif
                                         <div class="text-xs">
-                                            <div class="font-mono font-semibold text-slate-700">{{ $att->check_out_at?->format('H:i') ?? '-' }}</div>
+                                            <div class="font-mono font-semibold text-slate-700">{{ $att->check_out_at?->format('H:i') ?? 'Belum pulang' }}</div>
                                             @if($att->check_out_distance !== null)
                                                 <div class="text-[10px] text-slate-400">{{ $att->check_out_distance }} m</div>
                                             @endif
@@ -176,9 +168,8 @@
                                     </div>
                                 </td>
                                 <td class="px-4 py-3.5">
-                                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold {{ $att->check_in_status === 'terlambat' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800' }}">
-                                        {{ $att->checkInStatusLabel() }}
-                                        @if($att->late_minutes > 0) ({{ $att->late_minutes }}m) @endif
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                                        {{ $att->check_out_at ? 'Hadir (Selesai)' : 'Hadir' }}
                                     </span>
                                 </td>
                                 <td class="px-4 py-3.5 text-right whitespace-nowrap">

@@ -35,13 +35,16 @@
             @enderror
         </div>
 
-        {{-- // INGAT SAYA // --}}
-        <div class="flex items-center justify-between">
+        {{-- // INGAT SAYA & TAUTAN LUPA PASSWORD // --}}
+        <div class="flex items-center justify-between gap-2">
             <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
                 <input type="checkbox" name="remember" value="1"
                        class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
                 <span>Ingat saya di perangkat ini</span>
             </label>
+            <a href="{{ route('password.forgot') }}" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700">
+                Lupa password?
+            </a>
         </div>
 
         {{-- // TOMBOL MASUK // --}}

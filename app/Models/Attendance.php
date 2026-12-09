@@ -11,6 +11,7 @@ class Attendance extends Model
 {
     use HasFactory;
 
+    public const STATUS_PRESENT = 'hadir';
     public const STATUS_ON_TIME = 'tepat_waktu';
     public const STATUS_LATE = 'terlambat';
 
@@ -81,19 +82,11 @@ class Attendance extends Model
 
     public function checkInStatusLabel(): string
     {
-        return match ($this->check_in_status) {
-            self::STATUS_ON_TIME => 'Tepat Waktu',
-            self::STATUS_LATE => 'Terlambat',
-            default => '-',
-        };
+        return $this->check_in_at ? 'Hadir' : '-';
     }
 
     public function checkOutStatusLabel(): string
     {
-        return match ($this->check_out_status) {
-            self::CHECKOUT_NORMAL => 'Normal',
-            self::CHECKOUT_EARLY => 'Pulang Awal',
-            default => '-',
-        };
+        return $this->check_out_at ? 'Sudah Pulang' : 'Belum Pulang';
     }
 }

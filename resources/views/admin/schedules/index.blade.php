@@ -13,7 +13,6 @@
                 target_category: 'all',
                 check_in_time: '08:00',
                 check_out_time: '16:00',
-                late_tolerance_minutes: 15,
                 work_days: [1, 2, 3, 4, 5],
                 is_default: false,
                 is_active: true
@@ -26,7 +25,6 @@
                     target_category: sch.target_category,
                     check_in_time: sch.check_in_time,
                     check_out_time: sch.check_out_time,
-                    late_tolerance_minutes: sch.late_tolerance_minutes,
                     work_days: sch.work_days.map(Number),
                     is_default: sch.is_default,
                     is_active: sch.is_active
@@ -40,7 +38,6 @@
                     target_category: 'all',
                     check_in_time: '08:00',
                     check_out_time: '16:00',
-                    late_tolerance_minutes: 15,
                     work_days: [1, 2, 3, 4, 5],
                     is_default: false,
                     is_active: true
@@ -105,13 +102,6 @@
                     </div>
                 </div>
 
-                <div>
-                    <label class="block font-medium text-slate-700 mb-1">Toleransi Keterlambatan (Menit)</label>
-                    <input type="number" min="0" max="240" name="late_tolerance_minutes" x-model.number="form.late_tolerance_minutes" required
-                           class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono outline-none focus:border-emerald-500">
-                    <p class="text-[11px] text-slate-400 mt-1">Misal jam masuk 08:00 &amp; toleransi 15 menit, maka terlambat dihitung setelah 08:15.</p>
-                </div>
-
                 {{-- // PILIHAN HARI KERJA // --}}
                 <div>
                     <label class="block font-medium text-slate-700 mb-1.5">Hari Kerja</label>
@@ -162,7 +152,6 @@
                         'target_category' => $sch->target_category,
                         'check_in_time' => $sch->check_in_time,
                         'check_out_time' => $sch->check_out_time,
-                        'late_tolerance_minutes' => (int) $sch->late_tolerance_minutes,
                         'work_days' => $sch->work_days ?? [1, 2, 3, 4, 5],
                         'is_default' => (bool) $sch->is_default,
                         'is_active' => (bool) $sch->is_active,
@@ -186,7 +175,6 @@
                             <span class="font-mono font-bold text-slate-900 bg-slate-100 px-2.5 py-0.5 rounded-lg">
                                 {{ $sch->check_in_time }} – {{ $sch->check_out_time }}
                             </span>
-                            <span>Toleransi: <strong>{{ $sch->late_tolerance_minutes }} mnt</strong></span>
                             <span>&bull;</span>
                             <span>{{ $sch->workDaysLabel() }}</span>
                         </div>

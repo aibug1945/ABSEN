@@ -36,7 +36,7 @@
 
     {{-- // RINGKASAN TOTAL // --}}
     <div class="meta">
-        <div>Total Kehadiran: <strong>{{ $summary['total'] }}</strong> &bull; Tepat Waktu: <strong>{{ $summary['on_time'] }}</strong> &bull; Terlambat: <strong>{{ $summary['late'] }}</strong></div>
+        <div>Total Kehadiran: <strong>{{ $summary['total'] }}</strong> &bull; Pos Bakum: <strong>{{ $summary['pos_bakum'] }}</strong> &bull; Outsourcing: <strong>{{ $summary['outsourcing'] }}</strong> &bull; Sudah Pulang: <strong>{{ $summary['checked_out'] }}</strong></div>
         <div>Dicetak: {{ now()->translatedFormat('d F Y H:i') }}</div>
     </div>
 
@@ -63,11 +63,8 @@
                     <td>{{ $row->user?->categoryLabel() }}</td>
                     <td>{{ $row->location?->name ?? '-' }}</td>
                     <td>{{ $row->check_in_at?->format('H:i') ?? '-' }} ({{ $row->check_in_distance ?? '-' }}m)</td>
-                    <td>{{ $row->check_out_at?->format('H:i') ?? '-' }}</td>
-                    <td>
-                        {{ $row->checkInStatusLabel() }}
-                        @if($row->late_minutes > 0) ({{ $row->late_minutes }} mnt) @endif
-                    </td>
+                    <td>{{ $row->check_out_at?->format('H:i') ?? 'Belum pulang' }}</td>
+                    <td>{{ $row->check_out_at ? 'Hadir (Selesai)' : 'Hadir' }}</td>
                 </tr>
             @empty
                 <tr>

@@ -22,8 +22,8 @@ class AttendanceController extends Controller
 
         $summary = [
             'total' => (clone $query)->count(),
-            'on_time' => (clone $query)->where('check_in_status', Attendance::STATUS_ON_TIME)->count(),
-            'late' => (clone $query)->where('check_in_status', Attendance::STATUS_LATE)->count(),
+            'pos_bakum' => (clone $query)->whereHas('user', fn ($q) => $q->where('category', User::CATEGORY_POS_BAKUM))->count(),
+            'outsourcing' => (clone $query)->whereHas('user', fn ($q) => $q->where('category', User::CATEGORY_OUTSOURCING))->count(),
             'checked_out' => (clone $query)->whereNotNull('check_out_at')->count(),
         ];
 
@@ -70,12 +70,10 @@ class AttendanceController extends Controller
                 'Lokasi Absen',
                 'Jadwal',
                 'Jam Masuk',
-                'Status Masuk',
-                'Terlambat (Menit)',
                 'Jarak Masuk (m)',
                 'Jam Pulang',
-                'Status Pulang',
                 'Jarak Pulang (m)',
+                'Status',
                 'Catatan',
             ]);
 
@@ -88,12 +86,10 @@ class AttendanceController extends Controller
                     $row->location?->name ?? '-',
                     $row->schedule?->name ?? '-',
                     $row->check_in_at?->format('H:i:s') ?? '-',
-                    $row->checkInStatusLabel(),
-                    $row->late_minutes ?? 0,
                     $row->check_in_distance ?? '-',
                     $row->check_out_at?->format('H:i:s') ?? '-',
-                    $row->checkOutStatusLabel(),
                     $row->check_out_distance ?? '-',
+                    $row->check_out_at ? 'Hadir (Selesai)' : 'Hadir',
                     $row->notes ?? '',
                 ]);
             }
@@ -124,8 +120,9 @@ class AttendanceController extends Controller
             'categoryLabel' => $categoryLabel,
             'summary' => [
                 'total' => $records->count(),
-                'on_time' => $records->where('check_in_status', Attendance::STATUS_ON_TIME)->count(),
-                'late' => $records->where('check_in_status', Attendance::STATUS_LATE)->count(),
+                'pos_bakum' => $records->filter(fn ($r) => $r->user?->category === User::CATEGORY_POS_BAKUM)->count(),
+                'outsourcing' => $records->filter(fn ($r) => $r->user?->category === User::CATEGORY_OUTSOURCING)->count(),
+                'checked_out' => $records->whereNotNull('check_out_at')->count(),
             ],
         ]);
     }
@@ -161,16 +158,10 @@ class AttendanceController extends Controller
             $category = 'all';
         }
 
-        $status = $request->string('status', 'all')->toString();
-        if (! in_array($status, ['all', Attendance::STATUS_ON_TIME, Attendance::STATUS_LATE], true)) {
-            $status = 'all';
-        }
-
         return [
             'start_date' => $startDate,
             'end_date' => $endDate,
             'category' => $category,
-            'status' => $status,
             'user_id' => $request->integer('user_id') ?: null,
         ];
     }
@@ -187,10 +178,6 @@ class AttendanceController extends Controller
 
         if ($filters['user_id']) {
             $query->where('user_id', $filters['user_id']);
-        }
-
-        if ($filters['status'] !== 'all') {
-            $query->where('check_in_status', $filters['status']);
         }
 
         return $query;

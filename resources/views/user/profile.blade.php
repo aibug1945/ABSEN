@@ -1,4 +1,4 @@
-{{-- // HALAMAN PROFIL PEGAWAI & GANTI PASSWORD (DESAIN HP) // --}}
+{{-- // HALAMAN PROFIL PEGAWAI (DESAIN HP) // --}}
 @extends('layouts.user')
 
 @section('title', 'Profil Pegawai')
@@ -37,45 +37,6 @@
                 </span>
             </div>
         </div>
-    </div>
-
-    {{-- // FORM UBAH PASSWORD // --}}
-    <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-xs">
-        <h2 class="text-sm font-bold text-slate-900">Ubah Password</h2>
-
-        <form method="POST" action="{{ route('user.profile.password') }}" class="space-y-3">
-            @csrf
-            @method('PUT')
-
-            <div>
-                <label class="block text-xs font-medium text-slate-600 mb-1">Password Lama</label>
-                <input type="password" name="current_password" required
-                       class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none">
-                @error('current_password')
-                    <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div>
-                <label class="block text-xs font-medium text-slate-600 mb-1">Password Baru</label>
-                <input type="password" name="password" required
-                       class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none">
-                @error('password')
-                    <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div>
-                <label class="block text-xs font-medium text-slate-600 mb-1">Ulangi Password Baru</label>
-                <input type="password" name="password_confirmation" required
-                       class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none">
-            </div>
-
-            <button type="submit"
-                    class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer transition">
-                Simpan Password Baru
-            </button>
-        </form>
     </div>
 
     {{-- // TOMBOL KELUAR (LOGOUT) // --}}

@@ -30,7 +30,7 @@ class LocationController extends Controller
             'address' => ['nullable', 'string', 'max:500'],
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
-            'radius_meters' => ['required', 'integer', 'min:10', 'max:5000'],
+            'radius_meters' => ['required', 'integer', 'min:5', 'max:5000'],
             'target_category' => ['required', Rule::in([
                 Location::CATEGORY_ALL,
                 Location::CATEGORY_POS_BAKUM,
@@ -59,7 +59,7 @@ class LocationController extends Controller
             'address' => ['nullable', 'string', 'max:500'],
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
-            'radius_meters' => ['required', 'integer', 'min:10', 'max:5000'],
+            'radius_meters' => ['required', 'integer', 'min:5', 'max:5000'],
             'target_category' => ['required', Rule::in([
                 Location::CATEGORY_ALL,
                 Location::CATEGORY_POS_BAKUM,
@@ -79,6 +79,24 @@ class LocationController extends Controller
         ]);
 
         return back()->with('success', "Lokasi \"{$location->name}\" berhasil diperbarui.");
+    }
+
+    // === BAGIAN UBAH RADIUS CEPAT DARI DASHBOARD / MENU LOKASI === //
+    public function updateRadius(Request $request, Location $location): RedirectResponse
+    {
+        $validated = $request->validate([
+            'radius_meters' => ['required', 'integer', 'min:5', 'max:5000'],
+        ], [
+            'radius_meters.required' => 'Radius wajib diisi.',
+            'radius_meters.min' => 'Radius minimal 5 meter.',
+            'radius_meters.max' => 'Radius maksimal 5000 meter.',
+        ]);
+
+        $location->update([
+            'radius_meters' => (int) $validated['radius_meters'],
+        ]);
+
+        return back()->with('success', "Radius lokasi \"{$location->name}\" berhasil diubah menjadi {$location->radius_meters} meter.");
     }
 
     public function destroy(Location $location): RedirectResponse

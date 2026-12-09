@@ -52,6 +52,28 @@ class AttendanceSystemTest extends TestCase
         ]);
         $loginRes->assertSessionHas('warning');
         $this->assertGuest();
+
+        // Coba daftar akun kedua (nama & email beda, tapi password SAMA) -> harus ditolak
+        $dupPassRes = $this->post('/register', [
+            'name' => 'Andi Beda',
+            'email' => 'andi.beda@example.com',
+            'password' => 'rahasia123',
+            'password_confirmation' => 'rahasia123',
+            'category' => User::CATEGORY_OUTSOURCING,
+        ]);
+        $dupPassRes->assertSessionHasErrors('password');
+        $this->assertNull(User::where('email', 'andi.beda@example.com')->first());
+
+        // Daftar dengan password berbeda -> harus berhasil
+        $okPassRes = $this->post('/register', [
+            'name' => 'Andi Beda',
+            'email' => 'andi.beda@example.com',
+            'password' => 'uniklain456',
+            'password_confirmation' => 'uniklain456',
+            'category' => User::CATEGORY_OUTSOURCING,
+        ]);
+        $okPassRes->assertRedirect('/login');
+        $this->assertNotNull(User::where('email', 'andi.beda@example.com')->first());
     }
 
     public function test_admin_bisa_approve_user_kelola_lokasi_dan_jadwal(): void
@@ -90,13 +112,18 @@ class AttendanceSystemTest extends TestCase
         $location = Location::where('name', 'Gedung Kantor A')->first();
         $this->assertNotNull($location);
 
-        // Admin tambah jadwal baru
+        // Admin ubah radius cepat via PATCH
+        $this->actingAs($admin)->patch("/admin/locations/{$location->id}/radius", [
+            'radius_meters' => 250,
+        ])->assertRedirect();
+        $this->assertEquals(250, $location->fresh()->radius_meters);
+
+        // Admin tambah jadwal baru (tanpa toleransi keterlambatan)
         $this->actingAs($admin)->post('/admin/schedules', [
             'name' => 'Shift Pagi Outsourcing',
             'target_category' => User::CATEGORY_OUTSOURCING,
             'check_in_time' => '07:00',
             'check_out_time' => '15:00',
-            'late_tolerance_minutes' => 10,
             'work_days' => [1, 2, 3, 4, 5, 6],
             'is_default' => 1,
             'is_active' => 1,
@@ -189,6 +216,8 @@ class AttendanceSystemTest extends TestCase
         $attendance = Attendance::where('user_id', $user->id)->first();
         $this->assertNotNull($attendance);
         $this->assertNotNull($attendance->check_in_at);
+        $this->assertEquals(Attendance::STATUS_PRESENT, $attendance->check_in_status);
+        $this->assertEquals(0, $attendance->late_minutes);
         $this->assertEquals($location->id, $attendance->location_id);
         Storage::disk('public')->assertExists($attendance->check_in_photo);
 
@@ -222,5 +251,72 @@ class AttendanceSystemTest extends TestCase
         $csvContent = $exportRes->streamedContent();
         $this->assertStringContainsString('Andi Pos Bakum', $csvContent);
         $this->assertStringContainsString('Pos Bakum', $csvContent);
+    }
+
+    public function test_fitur_lupa_password_verifikasi_nama_email_kategori_lalu_buat_password_baru(): void
+    {
+        $user = User::create([
+            'name' => 'Rina Pos Bakum',
+            'email' => 'rina@example.com',
+            'password' => Hash::make('lama1234'),
+            'role' => User::ROLE_USER,
+            'category' => User::CATEGORY_POS_BAKUM,
+            'status' => User::STATUS_APPROVED,
+        ]);
+
+        User::create([
+            'name' => 'Doni Outsourcing',
+            'email' => 'doni@example.com',
+            'password' => Hash::make('milikdoni99'),
+            'role' => User::ROLE_USER,
+            'category' => User::CATEGORY_OUTSOURCING,
+            'status' => User::STATUS_APPROVED,
+        ]);
+
+        $this->get('/lupa-password')->assertOk();
+
+        // 1. Kategori salah -> ditolak
+        $wrongRes = $this->post('/lupa-password', [
+            'name' => 'Rina Pos Bakum',
+            'email' => 'rina@example.com',
+            'category' => User::CATEGORY_OUTSOURCING,
+        ]);
+        $wrongRes->assertSessionHas('error');
+
+        // 2. Nama, email, kategori benar -> lanjut ke halaman buat password baru
+        $okVerify = $this->post('/lupa-password', [
+            'name' => 'rina pos bakum',
+            'email' => 'RINA@example.com',
+            'category' => User::CATEGORY_POS_BAKUM,
+        ]);
+        $okVerify->assertRedirect('/lupa-password/reset');
+
+        $this->get('/lupa-password/reset')->assertOk();
+
+        // 3a. Coba buat password yang sama dengan password LAMA sendiri -> ditolak
+        $sameOldPass = $this->post('/lupa-password/reset', [
+            'password' => 'lama1234',
+            'password_confirmation' => 'lama1234',
+        ]);
+        $sameOldPass->assertSessionHasErrors('password');
+
+        // 3b. Coba buat password yang sama dengan akun lain (Doni) -> ditolak
+        $dupNewPass = $this->post('/lupa-password/reset', [
+            'password' => 'milikdoni99',
+            'password_confirmation' => 'milikdoni99',
+        ]);
+        $dupNewPass->assertSessionHasErrors('password');
+
+        // 4. Buat password baru yang unik -> berhasil & bisa login
+        $resetOk = $this->post('/lupa-password/reset', [
+            'password' => 'barurina2026',
+            'password_confirmation' => 'barurina2026',
+        ]);
+        $resetOk->assertRedirect('/login');
+
+        $this->post('/login', [
+            'email' => 'rina@example.com',
+            'password' => 'barurina2026',
+        ])->assertRedirect('/absensi');
     }
 }

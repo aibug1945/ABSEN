@@ -49,8 +49,8 @@ class DashboardController extends Controller
             ->get();
 
         $presentTodayAll = Attendance::whereDate('date', $today)->count();
-        $lateTodayAll = Attendance::whereDate('date', $today)
-            ->where('check_in_status', Attendance::STATUS_LATE)
+        $checkedOutTodayAll = Attendance::whereDate('date', $today)
+            ->whereNotNull('check_out_at')
             ->count();
 
         $presentPosBakum = Attendance::whereDate('date', $today)
@@ -61,16 +61,20 @@ class DashboardController extends Controller
             ->whereHas('user', fn ($q) => $q->where('category', User::CATEGORY_OUTSOURCING))
             ->count();
 
+        $accessUrls = $this->resolveMobileAccessUrls($request);
+
         return view('admin.dashboard', [
             'today' => $today,
             'selectedCategory' => $category,
+            'primaryLocation' => Location::where('is_active', true)->orderBy('id')->first(),
+            'accessUrls' => $accessUrls,
             'stats' => [
                 'total_users' => $totalActiveUsers,
                 'pos_bakum_users' => $posBakumUsers,
                 'outsourcing_users' => $outsourcingUsers,
                 'pending_users' => $pendingTotal,
                 'present_today' => $presentTodayAll,
-                'late_today' => $lateTodayAll,
+                'checked_out_today' => $checkedOutTodayAll,
                 'absent_today' => max(0, $totalActiveUsers - $presentTodayAll),
                 'present_pos_bakum' => $presentPosBakum,
                 'present_outsourcing' => $presentOutsourcing,
@@ -80,5 +84,62 @@ class DashboardController extends Controller
             'todayAttendances' => $todayAttendances,
             'pendingUsers' => $pendingUsers,
         ]);
+    }
+
+    // === DETEKSI OTOMATIS LINK AKSES HP (IP JARINGAN KANTOR / HOSTING) === //
+    private function resolveMobileAccessUrls(Request $request): array
+    {
+        $scheme = $request->getScheme();
+        $port = $request->getPort();
+        $portSuffix = (($scheme === 'http' && $port == 80) || ($scheme === 'https' && $port == 443))
+            ? ''
+            : ':' . $port;
+
+        $urls = [];
+        $currentHost = $request->getHost();
+
+        // Jika sudah diakses lewat domain publik / hosting / Cloudflare Tunnel
+        if (! in_array($currentHost, ['localhost', '127.0.0.1', '::1'], true)) {
+            $urls[] = [
+                'label' => str_starts_with($scheme, 'https') ? 'Link Publik (HTTPS)' : 'Link Aktif Saat Ini',
+                'url' => $scheme . '://' . $currentHost . $portSuffix,
+            ];
+        }
+
+        // Deteksi otomatis semua IPv4 jaringan lokal (Wi-Fi / LAN) tanpa perlu ipconfig manual
+        $hostname = gethostname() ?: '';
+        $ips = $hostname !== '' ? (gethostbynamel($hostname) ?: []) : [];
+        foreach ($ips as $ip) {
+            if (str_starts_with($ip, '127.') || str_starts_with($ip, '169.254.')) {
+                continue;
+            }
+            $candidate = 'http://' . $ip . $portSuffix;
+            if (! collect($urls)->contains('url', $candidate)) {
+                $urls[] = [
+                    'label' => 'Jaringan Lokal / Wi-Fi',
+                    'url' => $candidate,
+                ];
+            }
+        }
+
+        // Fallback hostname lokal (.local) yang tetap berlaku meski IP berubah
+        if ($hostname !== '') {
+            $localHostUrl = 'http://' . strtolower($hostname) . '.local' . $portSuffix;
+            if (! collect($urls)->contains('url', $localHostUrl)) {
+                $urls[] = [
+                    'label' => 'Alamat Hostname (mDNS)',
+                    'url' => $localHostUrl,
+                ];
+            }
+        }
+
+        if (empty($urls)) {
+            $urls[] = [
+                'label' => 'Lokal',
+                'url' => $request->getSchemeAndHttpHost(),
+            ];
+        }
+
+        return $urls;
     }
 }

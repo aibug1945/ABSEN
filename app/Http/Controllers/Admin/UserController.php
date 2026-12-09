@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Location;
 use App\Models\Schedule;
 use App\Models\User;
+use App\Rules\UniquePassword;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -68,7 +69,7 @@ class UserController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email', 'max:150', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:6'],
+            'password' => ['required', 'string', 'min:6', new UniquePassword()],
             'category' => ['required', Rule::in([User::CATEGORY_POS_BAKUM, User::CATEGORY_OUTSOURCING])],
             'schedule_id' => ['nullable', 'exists:schedules,id'],
             'location_id' => ['nullable', 'exists:locations,id'],
@@ -146,7 +147,7 @@ class UserController extends Controller
             'status' => ['required', Rule::in([User::STATUS_PENDING, User::STATUS_APPROVED, User::STATUS_REJECTED])],
             'schedule_id' => ['nullable', 'exists:schedules,id'],
             'location_id' => ['nullable', 'exists:locations,id'],
-            'password' => ['nullable', 'string', 'min:6'],
+            'password' => ['nullable', 'string', 'min:6', new UniquePassword($user->id)],
         ]);
 
         $data = [

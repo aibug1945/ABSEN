@@ -7,9 +7,7 @@ use App\Models\Attendance;
 use App\Models\Location;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -137,21 +135,8 @@ class AttendanceController extends Controller
 
         $schedule = $user->effectiveSchedule();
 
-        // 4. Simpan Absen Masuk atau Pulang
+        // 4. Simpan Absen Masuk atau Pulang (Status selalu Hadir tanpa keterlambatan)
         if ($validated['type'] === 'in') {
-            $checkInStatus = Attendance::STATUS_ON_TIME;
-            $lateMinutes = 0;
-
-            if ($schedule && $schedule->check_in_time) {
-                $scheduledIn = Carbon::parse($today . ' ' . $schedule->check_in_time);
-                $deadline = $scheduledIn->copy()->addMinutes((int) $schedule->late_tolerance_minutes);
-
-                if ($now->greaterThan($deadline)) {
-                    $checkInStatus = Attendance::STATUS_LATE;
-                    $lateMinutes = (int) $scheduledIn->diffInMinutes($now);
-                }
-            }
-
             $attendance = Attendance::create([
                 'user_id' => $user->id,
                 'location_id' => $nearestLocation->id,
@@ -162,37 +147,25 @@ class AttendanceController extends Controller
                 'check_in_lng' => $lng,
                 'check_in_distance' => $nearestDistance,
                 'check_in_photo' => $photoPath,
-                'check_in_status' => $checkInStatus,
-                'late_minutes' => $lateMinutes,
+                'check_in_status' => Attendance::STATUS_PRESENT,
+                'late_minutes' => 0,
                 'notes' => $validated['notes'] ?? null,
             ]);
 
-            $statusText = $checkInStatus === Attendance::STATUS_LATE
-                ? "Terlambat {$lateMinutes} menit"
-                : 'Tepat Waktu';
-
             return response()->json([
                 'ok' => true,
-                'message' => "Absen masuk berhasil pada {$now->format('H:i')} ({$statusText}) di {$nearestLocation->name} ({$nearestDistance}m).",
+                'message' => "Absen masuk berhasil pada {$now->format('H:i')} (Hadir) di {$nearestLocation->name} ({$nearestDistance}m).",
             ]);
         }
 
-        // Check-out
-        $checkOutStatus = Attendance::CHECKOUT_NORMAL;
-        if ($schedule && $schedule->check_out_time) {
-            $scheduledOut = Carbon::parse($today . ' ' . $schedule->check_out_time);
-            if ($now->lessThan($scheduledOut)) {
-                $checkOutStatus = Attendance::CHECKOUT_EARLY;
-            }
-        }
-
+        // Absen Pulang
         $attendance->update([
             'check_out_at' => $now,
             'check_out_lat' => $lat,
             'check_out_lng' => $lng,
             'check_out_distance' => $nearestDistance,
             'check_out_photo' => $photoPath,
-            'check_out_status' => $checkOutStatus,
+            'check_out_status' => Attendance::CHECKOUT_NORMAL,
             'notes' => ($validated['notes'] ?? null) ?: $attendance->notes,
         ]);
 
@@ -224,9 +197,8 @@ class AttendanceController extends Controller
 
         $summary = [
             'total' => $attendances->count(),
-            'on_time' => $attendances->where('check_in_status', Attendance::STATUS_ON_TIME)->count(),
-            'late' => $attendances->where('check_in_status', Attendance::STATUS_LATE)->count(),
             'completed' => $attendances->whereNotNull('check_out_at')->count(),
+            'not_checked_out' => $attendances->whereNull('check_out_at')->count(),
         ];
 
         return view('user.history', [
@@ -248,31 +220,6 @@ class AttendanceController extends Controller
             'schedule' => $user->effectiveSchedule(),
             'locations' => $user->effectiveLocations(),
         ]);
-    }
-
-    // === BAGIAN UBAH PASSWORD PEGAWAI === //
-    public function updatePassword(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'current_password' => ['required', 'string'],
-            'password' => ['required', 'string', 'min:6', 'confirmed'],
-        ], [
-            'current_password.required' => 'Password lama wajib diisi.',
-            'password.required' => 'Password baru wajib diisi.',
-            'password.min' => 'Password baru minimal 6 karakter.',
-            'password.confirmed' => 'Konfirmasi password baru tidak cocok.',
-        ]);
-
-        $user = $request->user();
-        if (! Hash::check($validated['current_password'], $user->password)) {
-            return back()->withErrors(['current_password' => 'Password lama tidak sesuai.']);
-        }
-
-        $user->update([
-            'password' => Hash::make($validated['password']),
-        ]);
-
-        return back()->with('success', 'Password berhasil diperbarui.');
     }
 
     private function storeBase64Photo(string $dataUrl, int $userId, string $type): ?string

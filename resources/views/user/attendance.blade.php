@@ -36,11 +36,8 @@
             <div class="text-[11px] font-medium text-slate-500">Absen Masuk</div>
             @if($hasCheckedIn)
                 <div class="text-lg font-bold text-slate-900 mt-1">{{ $todayAttendance->check_in_at->format('H:i') }}</div>
-                <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold {{ $todayAttendance->check_in_status === 'terlambat' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800' }}">
-                    {{ $todayAttendance->checkInStatusLabel() }}
-                    @if($todayAttendance->late_minutes > 0)
-                        ({{ $todayAttendance->late_minutes }}m)
-                    @endif
+                <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800">
+                    Hadir
                 </span>
             @else
                 <div class="text-base font-semibold text-slate-400 mt-1">Belum Absen</div>
@@ -52,8 +49,8 @@
             <div class="text-[11px] font-medium text-slate-500">Absen Pulang</div>
             @if($hasCheckedOut)
                 <div class="text-lg font-bold text-slate-900 mt-1">{{ $todayAttendance->check_out_at->format('H:i') }}</div>
-                <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold {{ $todayAttendance->check_out_status === 'pulang_awal' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800' }}">
-                    {{ $todayAttendance->checkOutStatusLabel() }}
+                <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800">
+                    Sudah Pulang
                 </span>
             @else
                 <div class="text-base font-semibold text-slate-400 mt-1">Belum Absen</div>

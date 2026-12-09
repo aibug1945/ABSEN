@@ -24,12 +24,12 @@
             <div class="text-[11px] text-slate-500">Total Hadir</div>
         </div>
         <div class="bg-white rounded-2xl p-3 border border-slate-200 text-center">
-            <div class="text-lg font-bold text-emerald-600">{{ $summary['on_time'] }}</div>
-            <div class="text-[11px] text-slate-500">Tepat Waktu</div>
+            <div class="text-lg font-bold text-emerald-600">{{ $summary['completed'] }}</div>
+            <div class="text-[11px] text-slate-500">Sudah Pulang</div>
         </div>
         <div class="bg-white rounded-2xl p-3 border border-slate-200 text-center">
-            <div class="text-lg font-bold text-amber-600">{{ $summary['late'] }}</div>
-            <div class="text-[11px] text-slate-500">Terlambat</div>
+            <div class="text-lg font-bold text-slate-600">{{ $summary['not_checked_out'] }}</div>
+            <div class="text-[11px] text-slate-500">Belum Pulang</div>
         </div>
     </div>
 
@@ -44,8 +44,8 @@
                         <div class="text-sm font-bold text-slate-900">{{ $item->date->translatedFormat('l, d M Y') }}</div>
                         <div class="text-[11px] text-slate-500">{{ $item->location?->name ?? 'Lokasi Kantor' }}</div>
                     </div>
-                    <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold {{ $item->check_in_status === 'terlambat' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800' }}">
-                        {{ $item->checkInStatusLabel() }}
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800">
+                        {{ $item->check_out_at ? 'Hadir (Selesai)' : 'Hadir' }}
                     </span>
                 </div>
 

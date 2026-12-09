@@ -16,6 +16,7 @@
     },
     "dependencies": {
         "alpinejs": "^3.17.6",
-        "leaflet": "^1.9.4"
+        "leaflet": "^1.9.4",
+        "qrcode": "^1.5.4"
     }
 }

@@ -21,12 +21,18 @@ Route::get('/', function () {
     return redirect()->route('login');
 });
 
-// === RUTE AUTENTIKASI (LOGIN & PENDAFTARAN AKUN) === //
+// === RUTE AUTENTIKASI (LOGIN, PENDAFTARAN & LUPA PASSWORD) === //
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.post');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->name('register.post');
+
+    // Lupa Password (Tahap 1: Verifikasi Nama-Email-Kategori, Tahap 2: Buat Password Baru)
+    Route::get('/lupa-password', [AuthController::class, 'showForgotPassword'])->name('password.forgot');
+    Route::post('/lupa-password', [AuthController::class, 'verifyForgotPassword'])->middleware('throttle:10,1')->name('password.forgot.verify');
+    Route::get('/lupa-password/reset', [AuthController::class, 'showResetPassword'])->name('password.reset.form');
+    Route::post('/lupa-password/reset', [AuthController::class, 'resetPassword'])->middleware('throttle:10,1')->name('password.reset.update');
 });
 
 // === RUTE KELUAR (LOGOUT) === //
@@ -38,7 +44,6 @@ Route::middleware(['auth', 'approved.user'])->group(function () {
     Route::post('/absensi', [UserAttendanceController::class, 'store'])->name('user.attendance.store');
     Route::get('/riwayat', [UserAttendanceController::class, 'history'])->name('user.history');
     Route::get('/profil', [UserAttendanceController::class, 'profile'])->name('user.profile');
-    Route::put('/profil/password', [UserAttendanceController::class, 'updatePassword'])->name('user.profile.password');
 });
 
 // === RUTE ADMIN (KELOLA PEGAWAI, LOKASI, JADWAL, REKAP - DESAIN LAPTOP) === //
@@ -53,10 +58,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::put('/users/{user}', [AdminUserController::class, 'update'])->name('users.update');
     Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
 
-    // Lokasi Absensi
+    // Lokasi Absensi & Atur Radius
     Route::get('/locations', [AdminLocationController::class, 'index'])->name('locations.index');
     Route::post('/locations', [AdminLocationController::class, 'store'])->name('locations.store');
     Route::put('/locations/{location}', [AdminLocationController::class, 'update'])->name('locations.update');
+    Route::patch('/locations/{location}/radius', [AdminLocationController::class, 'updateRadius'])->name('locations.radius');
     Route::delete('/locations/{location}', [AdminLocationController::class, 'destroy'])->name('locations.destroy');
 
     // Jadwal / Shift
