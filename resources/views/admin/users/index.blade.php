@@ -42,28 +42,36 @@
             </button>
         </div>
 
-        {{-- // FILTER KATEGORI & PENCARIAN NAMA/EMAIL // --}}
+        {{-- // FILTER KATEGORI & PENCARIAN OTOMATIS (TANPA TOMBOL CARI) // --}}
         <form method="GET" action="{{ route('admin.users.index') }}"
+              x-ref="filterForm"
               class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center gap-3 shadow-xs">
             <input type="hidden" name="status" value="{{ $status }}">
 
             <select name="category"
-                    class="rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-emerald-500 outline-none">
+                    @change="$refs.filterForm.submit()"
+                    class="rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-emerald-500 outline-none cursor-pointer">
                 <option value="all" {{ $category === 'all' ? 'selected' : '' }}>Semua Kategori</option>
                 <option value="pos_bakum" {{ $category === 'pos_bakum' ? 'selected' : '' }}>Pos Bakum</option>
                 <option value="outsourcing" {{ $category === 'outsourcing' ? 'selected' : '' }}>Outsourcing</option>
             </select>
 
-            <input type="text" name="q" value="{{ $search }}" placeholder="Cari nama atau email..."
-                   class="flex-1 min-w-[200px] rounded-xl border border-slate-300 px-3.5 py-2 text-xs focus:border-emerald-500 outline-none">
+            <div class="relative flex-1 min-w-[200px]">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z" />
+                </svg>
+                <input type="text" name="q" value="{{ $search }}"
+                       placeholder="Ketik nama atau email untuk mencari otomatis..."
+                       @input.debounce.400ms="$refs.filterForm.submit()"
+                       x-init="if ($el.value) { $el.focus(); $el.setSelectionRange($el.value.length, $el.value.length); }"
+                       class="w-full rounded-xl border border-slate-300 pl-9 pr-3.5 py-2 text-xs focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none">
+            </div>
 
-            <button type="submit"
-                    class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer">
-                Cari
-            </button>
             @if($search !== '' || $category !== 'all')
                 <a href="{{ route('admin.users.index', ['status' => $status]) }}"
-                   class="text-xs text-slate-500 hover:text-slate-800">Reset</a>
+                   class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+                    Reset
+                </a>
             @endif
         </form>
 
